@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Opportunity Audit</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --purple: #534AB7; --purple-dark: #3C3489; --purple-light: #EEEDFE; --purple-mid: #CECBF6;
+    --amber-light: #FAEEDA; --amber-dark: #633806;
+    --teal-light: #E1F5EE; --teal-dark: #085041;
+    --coral-light: #FAECE7; --coral: #D85A30;
+    --text: #1a1a1a; --text-muted: #6b7280; --text-hint: #9ca3af;
+    --border: #e5e7eb; --border-med: #d1d5db;
+    --bg: #ffffff; --bg-soft: #f9fafb; --bg-subtle: #f3f4f6;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f0ed; min-height: 100vh; padding: 2rem 1rem; color: var(--text); }
+  .page-wrap { max-width: 680px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header-logo { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: .75rem; }
+  .header h1 { font-size: 26px; font-weight: 600; color: var(--text); margin-bottom: .4rem; }
+  .header p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+  .card { background: var(--bg); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 2rem; margin-bottom: 1rem; }
+  .prog-wrap { margin-bottom: 1.75rem; display: flex; align-items: center; gap: 12px; }
+  .prog-bg { flex: 1; height: 4px; background: var(--bg-subtle); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 4px; background: var(--purple); border-radius: 2px; transition: width .4s ease; }
+  .prog-label { font-size: 12px; color: var(--text-muted); white-space: nowrap; min-width: 48px; text-align: right; }
+  .sec { display: none; } .sec.on { display: block; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; background: var(--bg-subtle); color: var(--text-muted); padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border); margin-bottom: .65rem; }
+  .stitle { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: .3rem; }
+  .sdesc { font-size: 14px; color: var(--text-muted); line-height: 1.65; margin-bottom: 1.75rem; }
+  .qb { margin-bottom: 1.4rem; }
+  .ql { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: .35rem; display: flex; gap: 8px; align-items: flex-start; }
+  .qn { font-size: 12px; color: var(--text-hint); padding-top: 2px; min-width: 18px; flex-shrink: 0; }
+  .qh { font-size: 12px; color: var(--text-hint); margin-bottom: .45rem; line-height: 1.55; }
+  textarea, input[type=text] { width: 100%; font-size: 14px; font-family: inherit; padding: 10px 13px; border: 1px solid var(--border-med); border-radius: var(--radius); background: var(--bg); color: var(--text); resize: vertical; line-height: 1.55; transition: border-color .15s, box-shadow .15s; }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(83,74,183,.1); }
+  .rstack { display: flex; flex-direction: column; gap: 6px; }
+  .ri { display: flex; align-items: flex-start; gap: 10px; padding: 10px 13px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; background: var(--bg); transition: all .15s; }
+  .ri:hover { border-color: var(--border-med); background: var(--bg-soft); }
+  .ri.on { background: var(--purple-light); border-color: var(--purple); }
+  .rdot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border-med); flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+  .ri.on .rdot { background: var(--purple); border-color: var(--purple); }
+  .ri.on .rdot::after { content: ''; width: 5px; height: 5px; background: white; border-radius: 50%; display: block; }
+  .rl { font-size: 13px; color: var(--text); flex: 1; line-height: 1.5; }
+  .ri.on .rl { color: var(--purple-dark); }
+  .rl-sub { font-size: 12px; color: var(--text-hint); margin-top: 2px; line-height: 1.4; }
+  .ri.on .rl-sub { color: var(--purple); }
+  .cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px; }
+  .ci { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; background: var(--bg); transition: all .15s; }
+  .ci:hover { border-color: var(--border-med); background: var(--bg-soft); }
+  .ci.on { background: var(--purple-light); border-color: var(--purple); }
+  .ci.on .cbox { background: var(--purple); border-color: var(--purple); }
+  .ci.on .cl { color: var(--purple-dark); font-weight: 500; }
+  .cbox { width: 15px; height: 15px; border: 1.5px solid var(--border-med); border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+  .cbox svg { display: none; } .ci.on .cbox svg { display: block; }
+  .cl { font-size: 13px; color: var(--text); }
+  .ai-card { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.1rem; margin-bottom: .65rem; cursor: pointer; transition: all .15s; background: var(--bg); }
+  .ai-card:hover { border-color: var(--border-med); background: var(--bg-soft); }
+  .ai-card.on { border-color: var(--purple); background: var(--purple-light); }
+  .ai-card-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: .4rem; gap: 8px; }
+  .ai-card-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 7px; flex: 1; }
+  .ai-card.on .ai-card-title { color: var(--purple-dark); }
+  .ai-effort { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg-subtle); white-space: nowrap; flex-shrink: 0; }
+  .ai-card.on .ai-effort { background: var(--purple-mid); border-color: var(--purple); color: var(--purple-dark); }
+  .ai-card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: .4rem; }
+  .ai-card.on .ai-card-desc { color: #534AB7; }
+  .ai-eg { font-size: 12px; color: var(--text-hint); line-height: 1.5; font-style: italic; }
+  .ai-card.on .ai-eg { color: var(--purple); }
+  .ai-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border-med); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: all .15s; }
+  .ai-card.on .ai-check { background: var(--purple); border-color: var(--purple); }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+  .si { font-size: 13px; color: var(--text-muted); }
+  button { font-family: inherit; font-size: 14px; font-weight: 500; padding: 9px 20px; border-radius: var(--radius); border: 1px solid var(--border-med); background: var(--bg); color: var(--text); cursor: pointer; transition: all .15s; }
+  button:hover { background: var(--bg-subtle); border-color: var(--border-med); }
+  .btn-primary { background: var(--purple); border-color: var(--purple); color: white; }
+  .btn-primary:hover { background: var(--purple-dark); border-color: var(--purple-dark); }
+  .divider { height: 1px; background: var(--border); margin: 1.4rem 0; }
+  .thinking { display: flex; align-items: center; gap: 12px; padding: 1.25rem; background: var(--bg-soft); border-radius: var(--radius-lg); border: 1px solid var(--border); }
+  .dot-pulse { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .dot-pulse span { width: 8px; height: 8px; border-radius: 50%; background: var(--purple); animation: pulse 1.2s ease-in-out infinite; }
+  .dot-pulse span:nth-child(2) { animation-delay: .2s; }
+  .dot-pulse span:nth-child(3) { animation-delay: .4s; }
+  @keyframes pulse { 0%,100%{opacity:.3;transform:scale(.8)} 50%{opacity:1;transform:scale(1)} }
+  .opp-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.1rem; margin-bottom: .75rem; }
+  .opp-card.high { border-left: 3px solid var(--purple); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+  .opp-card.med { border-left: 3px solid #BA7517; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+  .opp-card.low { border-left: 3px solid #1D9E75; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+  .opp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .opp-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .score-pill { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+  .pill-high { background: var(--purple-light); color: var(--purple-dark); }
+  .pill-med { background: var(--amber-light); color: var(--amber-dark); }
+  .pill-low { background: var(--teal-light); color: var(--teal-dark); }
+  .opp-desc { font-size: 13px; color: var(--text-muted); line-height: 1.65; margin-top: 8px; }
+  .ai-type-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 20px; margin-top: 5px; }
+  .err { font-size: 14px; color: #991b1b; padding: 12px 16px; background: #fef2f2; border-radius: var(--radius); border: 1px solid #fecaca; margin-bottom: 1rem; line-height: 1.6; }
+  .api-note { font-size: 12px; color: var(--text-hint); line-height: 1.55; }
+  .result-summary-block { background: var(--bg-soft); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
+  .extra-block { border-top: 1px solid var(--border); padding-top: 1.1rem; margin-top: 1.1rem; }
+  .extra-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-hint); margin-bottom: .35rem; }
+  .extra-text { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+  @media(max-width:540px){ .card{padding:1.25rem} .cgrid{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="header">
+    <div class="header-logo">AI Transformation</div>
+    <h1>AI Opportunity Audit</h1>
+    <p>Help us understand where AI could make the biggest difference in your team.<br>Takes about 10–12 minutes.</p>
+  </div>
+
+  <div class="card" id="main-card">
+    <div class="prog-wrap">
+      <div class="prog-bg"><div class="prog-fill" id="prog" style="width:16%"></div></div>
+      <div class="prog-label" id="prog-label">1 of 5</div>
+    </div>
+
+    <!-- SECTION 1 -->
+    <div class="sec on" id="s1">
+      <div class="tag">Section A — overview</div>
+      <div class="stitle">Tell us about your team</div>
+      <div class="sdesc">A quick snapshot before we explore where AI could help.</div>
+      <div class="qb"><div class="ql"><span class="qn">1</span>Function / department</div><div class="qh">e.g. Operations, Finance, Sales, HR, Engineering, Customer Success</div><input type="text" id="a1" placeholder="Your department name"></div>
+      <div class="qb"><div class="ql"><span class="qn">2</span>Your name and role</div><input type="text" id="a2" placeholder="e.g. Sarah Clarke, Head of Operations"></div>
+      <div class="qb"><div class="ql"><span class="qn">3</span>Team size</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('a3',this,'1–5 people')"><div class="rdot"></div><span class="rl">1–5 people</span></div>
+          <div class="ri" onclick="radio('a3',this,'6–15 people')"><div class="rdot"></div><span class="rl">6–15 people</span></div>
+          <div class="ri" onclick="radio('a3',this,'16–30 people')"><div class="rdot"></div><span class="rl">16–30 people</span></div>
+          <div class="ri" onclick="radio('a3',this,'31+ people')"><div class="rdot"></div><span class="rl">31+ people</span></div>
+        </div>
+      </div>
+      <div class="nav"><span></span><span class="si">1 of 5</span><button class="btn-primary" onclick="go(2)">Next →</button></div>
+    </div>
+
+    <!-- SECTION 2 -->
+    <div class="sec" id="s2">
+      <div class="tag">Section B — workload</div>
+      <div class="stitle">Where does your team's time really go?</div>
+      <div class="sdesc">Don't just pick categories — describe real examples from your team's week. The more specific you are, the more useful the analysis will be.</div>
+
+      <div class="qb">
+        <div class="ql"><span class="qn">4</span>What are the top activities consuming your team's time?</div>
+        <div class="qh">Select up to 5, then describe a real example of what this looks like in your team's week.</div>
+        <div class="cgrid" id="b1">
+          <div class="ci" onclick="chk('b1',this,'Customer communication')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Customer comms</span></div>
+          <div class="ci" onclick="chk('b1',this,'Reporting')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Reporting</span></div>
+          <div class="ci" onclick="chk('b1',this,'Data entry')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Data entry</span></div>
+          <div class="ci" onclick="chk('b1',this,'Analysis')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Analysis</span></div>
+          <div class="ci" onclick="chk('b1',this,'Document creation')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Document creation</span></div>
+          <div class="ci" onclick="chk('b1',this,'Project coordination')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Project coordination</span></div>
+          <div class="ci" onclick="chk('b1',this,'Scheduling')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Scheduling</span></div>
+          <div class="ci" onclick="chk('b1',this,'Research')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Research</span></div>
+          <div class="ci" onclick="chk('b1',this,'Approvals & reviews')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Approvals & reviews</span></div>
+          <div class="ci" onclick="chk('b1',this,'Training & onboarding')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Training & onboarding</span></div>
+        </div>
+        <div style="margin-top:.75rem"><div class="qh">Describe a real example — what does this actually look like in your team's week?</div><textarea id="b1e" rows="3" placeholder="e.g. Every Monday two people spend 2 hours pulling numbers from Salesforce, Xero and a spreadsheet to build the weekly ops report..."></textarea></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="qb">
+        <div class="ql"><span class="qn">5</span>What proportion of your team's work is repetitive or routine?</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('b2',this,'Less than 20%')"><div class="rdot"></div><div><div class="rl">Less than 20%</div><div class="rl-sub">Mostly complex, bespoke work — e.g. strategy, client advice, product decisions</div></div></div>
+          <div class="ri" onclick="radio('b2',this,'20–40%')"><div class="rdot"></div><div><div class="rl">20–40%</div><div class="rl-sub">A mix — e.g. some standard onboarding steps alongside bespoke project work</div></div></div>
+          <div class="ri" onclick="radio('b2',this,'40–60%')"><div class="rdot"></div><div><div class="rl">40–60%</div><div class="rl-sub">Routine tasks are common — e.g. weekly reconciliations, status updates, data pulls</div></div></div>
+          <div class="ri" onclick="radio('b2',this,'Over 60%')"><div class="rdot"></div><div><div class="rl">Over 60%</div><div class="rl-sub">Majority is repetitive — e.g. high-volume processing, standard queries, recurring reports</div></div></div>
+        </div>
+        <div style="margin-top:.75rem"><div class="qh">Give a specific example of your most repetitive task — what is it, how often, and roughly how long does it take?</div><textarea id="b2e" rows="2" placeholder="e.g. We manually enter supplier invoices into SAP daily — about 40–60 per day, each taking 3–4 minutes..."></textarea></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="qb">
+        <div class="ql"><span class="qn">6</span>How often does your team copy or re-enter data between systems?</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('b3',this,'Rarely')"><div class="rdot"></div><div><div class="rl">Rarely</div><div class="rl-sub">Systems are well integrated — e.g. CRM syncs automatically to finance system</div></div></div>
+          <div class="ri" onclick="radio('b3',this,'Sometimes')"><div class="rdot"></div><div><div class="rl">Sometimes</div><div class="rl-sub">Certain workflows require it — e.g. copying project status from Jira into a Word report</div></div></div>
+          <div class="ri" onclick="radio('b3',this,'Often')"><div class="rdot"></div><div><div class="rl">Often</div><div class="rl-sub">Multiple times a day — e.g. updating both the CRM and a spreadsheet tracker manually</div></div></div>
+          <div class="ri" onclick="radio('b3',this,'Constantly')"><div class="rdot"></div><div><div class="rl">Constantly</div><div class="rl-sub">A major time sink — e.g. re-keying the same data across 3+ systems daily</div></div></div>
+        </div>
+        <div style="margin-top:.75rem"><div class="qh">Which systems are involved, and what data gets copied between them?</div><textarea id="b3e" rows="2" placeholder="e.g. We copy customer details from our quoting tool into HubSpot and then again into our project tracker every time a deal closes..."></textarea></div>
+      </div>
+
+      <div class="nav"><button onclick="go(1)">← Back</button><span class="si">2 of 5</span><button class="btn-primary" onclick="go(3)">Next →</button></div>
+    </div>
+
+    <!-- SECTION 3 -->
+    <div class="sec" id="s3">
+      <div class="tag">Section C — pain points</div>
+      <div class="stitle">Where is friction hiding?</div>
+      <div class="sdesc">The best AI use cases are usually sitting inside your frustrations. Be as specific as you can — vague answers get vague suggestions.</div>
+      <div class="qb"><div class="ql"><span class="qn">7</span>What tasks are most frustrating or time-consuming?</div><div class="qh">Name the actual activities — what are they, how long do they take, and why are they painful?</div><textarea id="c1" rows="3" placeholder="e.g. Every Friday I write the same project status email to 6 different stakeholders — takes 45 mins and something always gets missed..."></textarea></div>
+      <div class="qb"><div class="ql"><span class="qn">8</span>Where do delays or bottlenecks most often occur?</div><div class="qh">Think about handoffs, approvals, waiting for information from other teams.</div><textarea id="c2" rows="3" placeholder="e.g. PO approvals from Finance take 5–7 days which delays project kick-off. We chase via email and it often gets lost..."></textarea></div>
+      <div class="qb"><div class="ql"><span class="qn">9</span>If you could eliminate one task tomorrow, what would it be?</div><textarea id="c3" rows="2" placeholder="e.g. Building the monthly board pack — 3 people, 2 days, 5 sources, and it's out of date by the time it's printed..."></textarea></div>
+      <div class="qb"><div class="ql"><span class="qn">10</span>Roughly how many hours per week are lost across the whole team to these pain points?</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('c4',this,'Under 5 hours per week')"><div class="rdot"></div><span class="rl">Under 5 hours per week</span></div>
+          <div class="ri" onclick="radio('c4',this,'5–15 hours per week')"><div class="rdot"></div><span class="rl">5–15 hours per week</span></div>
+          <div class="ri" onclick="radio('c4',this,'15–30 hours per week')"><div class="rdot"></div><span class="rl">15–30 hours per week</span></div>
+          <div class="ri" onclick="radio('c4',this,'More than 30 hours per week')"><div class="rdot"></div><span class="rl">More than 30 hours per week</span></div>
+        </div>
+      </div>
+      <div class="nav"><button onclick="go(2)">← Back</button><span class="si">3 of 5</span><button class="btn-primary" onclick="go(4)">Next →</button></div>
+    </div>
+
+    <!-- SECTION 4 -->
+    <div class="sec" id="s4">
+      <div class="tag">Section D — systems & knowledge</div>
+      <div class="stitle">Tools, data and how things are automated today</div>
+      <div class="sdesc">Understanding your current stack and automation maturity helps identify what's realistic to build on.</div>
+      <div class="qb"><div class="ql"><span class="qn">11</span>What systems and tools does your team rely on most?</div><div class="qh">List the main ones — CRM, finance, project management, comms, spreadsheets etc.</div><input type="text" id="d1" placeholder="e.g. HubSpot, Xero, Airtable, Excel, Slack, SharePoint"></div>
+      <div class="qb"><div class="ql"><span class="qn">12</span>What documents or reports does the team create regularly?</div><div class="qh">Name them, how often they're produced, and roughly how long each takes.</div><textarea id="d2" rows="2" placeholder="e.g. Weekly ops report (2 hrs, every Monday), monthly board pack (2 days), client proposals (3–4 hrs each, ~8 per month)..."></textarea></div>
+      <div class="qb"><div class="ql"><span class="qn">13</span>How easy is it for your team to find information they need?</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('d3',this,'Easy — well organised and searchable')"><div class="rdot"></div><span class="rl">Easy — well organised and searchable</span></div>
+          <div class="ri" onclick="radio('d3',this,'Mostly fine — occasional digging required')"><div class="rdot"></div><span class="rl">Mostly fine — occasional digging required</span></div>
+          <div class="ri" onclick="radio('d3',this,'Sometimes hard — knowledge is fragmented or outdated')"><div class="rdot"></div><span class="rl">Sometimes hard — knowledge is fragmented or outdated</span></div>
+          <div class="ri" onclick="radio('d3',this,'Difficult — finding information is a daily struggle')"><div class="rdot"></div><span class="rl">Difficult — finding information is a daily struggle</span></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="qb">
+        <div class="ql"><span class="qn">14</span>Does your team currently use any automations?</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('d4',this,'No — everything is manual')"><div class="rdot"></div><div><div class="rl">No — everything is manual</div><div class="rl-sub">All tasks done by people, no scripts or workflow tools in use</div></div></div>
+          <div class="ri" onclick="radio('d4',this,'Basic automations only')"><div class="rdot"></div><div><div class="rl">Basic automations only</div><div class="rl-sub">e.g. email rules, scheduled report exports, simple calendar triggers</div></div></div>
+          <div class="ri" onclick="radio('d4',this,'Some workflow automations in place')"><div class="rdot"></div><div><div class="rl">Some workflow automations in place</div><div class="rl-sub">e.g. Zapier, Power Automate, Make — connecting apps and triggering actions</div></div></div>
+          <div class="ri" onclick="radio('d4',this,'Well automated — looking for AI on top')"><div class="rdot"></div><div><div class="rl">Well automated — looking for AI on top</div><div class="rl-sub">Strong automation foundation, now want intelligence and decision-making added</div></div></div>
+        </div>
+        <div style="margin-top:.75rem"><div class="qh">Describe the automations you currently use — what do they do, and where do they still fall short?</div><textarea id="d4e" rows="3" placeholder="e.g. We use Zapier to create a HubSpot deal when a Typeform is submitted, but someone still has to manually review and assign it. We also have a Power Automate flow for overdue invoice alerts but chasing still happens manually..."></textarea></div>
+      </div>
+      <div class="nav"><button onclick="go(3)">← Back</button><span class="si">4 of 5</span><button class="btn-primary" onclick="go(5)">Next →</button></div>
+    </div>
+
+    <!-- SECTION 5 -->
+    <div class="sec" id="s5">
+      <div class="tag">Section E — AI opportunity</div>
+      <div class="stitle">Which types of AI could help your team?</div>
+      <div class="sdesc">Read each AI capability area below, then select the ones that feel relevant. There are no wrong answers — this helps us tailor the analysis to realistic options.</div>
+
+      <div class="qb">
+        <div class="ql"><span class="qn">15</span>Select the AI capability areas that resonate most with your team's challenges</div>
+        <div class="qh">You can select more than one. Read each description before choosing.</div>
+
+        <div class="ai-card" onclick="aiToggle('ai1',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">✍️ AI writing &amp; content generation <span class="ai-effort">Quick win</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">AI drafts, summarises, rewrites and formats text — turning bullet points into polished emails, summarising meeting notes, writing first drafts of reports, or adapting documents for different audiences, all in seconds.</div>
+          <div class="ai-eg">Relevant if your team writes lots of repetitive documents, emails, proposals, or status updates.</div>
+        </div>
+
+        <div class="ai-card" onclick="aiToggle('ai2',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">🔍 RAG — AI that searches your own knowledge <span class="ai-effort">Medium-term</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">RAG (Retrieval-Augmented Generation) connects AI to your company's documents, policies and databases. Instead of guessing, it finds the right information and answers questions based on your actual content — like a smart internal search engine that actually understands what you're asking.</div>
+          <div class="ai-eg">Relevant if staff waste time hunting for information, answering the same questions repeatedly, or working across fragmented knowledge sources.</div>
+        </div>
+
+        <div class="ai-card" onclick="aiToggle('ai3',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">📊 AI data analysis &amp; insights <span class="ai-effort">Medium-term</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">AI can analyse spreadsheets, reports and data exports to spot patterns, flag anomalies, generate summaries and answer questions in plain language — without needing a data analyst or writing formulas.</div>
+          <div class="ai-eg">Relevant if your team spends time building reports, interpreting data, or pulling numbers together from multiple sources to make decisions.</div>
+        </div>
+
+        <div class="ai-card" onclick="aiToggle('ai4',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">🤖 AI agents — autonomous task completion <span class="ai-effort">Strategic</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">AI agents don't just answer questions — they take actions. Given a goal, an agent can browse the web, read emails, update systems, send messages and complete multi-step workflows with minimal human input, like a digital co-worker handling an end-to-end process.</div>
+          <div class="ai-eg">Relevant if your team manages complex multi-step workflows, lots of coordination between systems, or tasks that follow a predictable process but require judgement at each step.</div>
+        </div>
+
+        <div class="ai-card" onclick="aiToggle('ai5',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">⚡ AI-powered workflow automation <span class="ai-effort">Quick win</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">Adding AI intelligence to existing tools like Zapier, Make or Power Automate. Rather than simple if-this-then-that rules, AI can classify, summarise, extract or make decisions within your existing flows — making automations smarter and able to handle messier, real-world inputs.</div>
+          <div class="ai-eg">Relevant if you already have some automations but they break on edge cases, require manual checks, or can't handle unstructured data like emails or PDFs.</div>
+        </div>
+
+        <div class="ai-card" onclick="aiToggle('ai6',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">💬 AI assistants &amp; chatbots <span class="ai-effort">Quick win</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">Conversational AI that handles questions and requests from staff or customers. An internal chatbot can instantly answer HR queries, IT questions, or product FAQs. An external one can handle customer enquiries 24/7 without human intervention.</div>
+          <div class="ai-eg">Relevant if your team handles a high volume of repetitive queries — internally from colleagues or externally from customers or clients.</div>
+        </div>
+
+        <div class="ai-card" onclick="aiToggle('ai7',this)">
+          <div class="ai-card-head">
+            <div class="ai-card-title">📄 Computer vision &amp; document AI <span class="ai-effort">Strategic</span></div>
+            <div class="ai-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="ai-card-desc">AI that reads, extracts and processes information from images, PDFs, scanned documents and forms — automatically pulling out key fields, classifying document types, or flagging issues, without manual review of each document.</div>
+          <div class="ai-eg">Relevant if your team processes physical or scanned documents, invoices, forms, contracts, or images as part of regular work.</div>
+        </div>
+      </div>
+
+      <div class="qb" style="margin-top:1rem">
+        <div class="ql"><span class="qn">16</span>For the areas you selected, describe where you'd want to apply them in your team</div>
+        <div class="qh">e.g. "For RAG — I'd want staff to ask questions about our HR policies without emailing HR." Be as specific as you can.</div>
+        <textarea id="e1" rows="3" placeholder="Describe the use case in your own words..."></textarea>
+      </div>
+
+      <div class="qb">
+        <div class="ql"><span class="qn">17</span>Which outcomes matter most to your function? (select all that apply)</div>
+        <div class="cgrid" id="e2">
+          <div class="ci" onclick="chk('e2',this,'Time savings')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Time savings</span></div>
+          <div class="ci" onclick="chk('e2',this,'Cost reduction')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Cost reduction</span></div>
+          <div class="ci" onclick="chk('e2',this,'Higher quality output')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Higher quality</span></div>
+          <div class="ci" onclick="chk('e2',this,'Faster delivery')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Faster delivery</span></div>
+          <div class="ci" onclick="chk('e2',this,'Better customer experience')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Customer experience</span></div>
+          <div class="ci" onclick="chk('e2',this,'Better decisions')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Better decisions</span></div>
+          <div class="ci" onclick="chk('e2',this,'Reduced risk')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Reduced risk</span></div>
+          <div class="ci" onclick="chk('e2',this,'Staff satisfaction')"><div class="cbox"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L4 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div><span class="cl">Staff satisfaction</span></div>
+        </div>
+      </div>
+
+      <div class="qb">
+        <div class="ql"><span class="qn">18</span>How open is your team to adopting AI tools?</div>
+        <div class="rstack">
+          <div class="ri" onclick="radio('e3',this,'Resistant — significant pushback expected')"><div class="rdot"></div><span class="rl">Resistant — significant pushback expected</span></div>
+          <div class="ri" onclick="radio('e3',this,'Cautious — open with reassurance and training')"><div class="rdot"></div><span class="rl">Cautious — open with reassurance and training</span></div>
+          <div class="ri" onclick="radio('e3',this,'Willing — team would welcome useful tools')"><div class="rdot"></div><span class="rl">Willing — team would welcome useful tools</span></div>
+          <div class="ri" onclick="radio('e3',this,'Enthusiastic — people are already asking for AI')"><div class="rdot"></div><span class="rl">Enthusiastic — people are already asking for AI</span></div>
+        </div>
+      </div>
+
+      <div class="qb"><div class="ql"><span class="qn">19</span>Any concerns about AI in your function?</div><textarea id="e4" rows="2" placeholder="e.g. Data privacy, accuracy worries, job displacement fears, compliance requirements..."></textarea></div>
+
+      <div class="nav"><button onclick="go(4)">← Back</button><span class="si">5 of 5</span><button class="btn-primary" onclick="analyse()">Analyse my answers →</button></div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="sec" id="s-loading">
+      <div class="thinking">
+        <div class="dot-pulse"><span></span><span></span><span></span></div>
+        <span style="font-size:14px;color:#6b7280" id="loading-msg">Claude is reading your answers...</span>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="sec" id="s-results">
+      <div class="tag">Your AI opportunity analysis</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.25rem;flex-wrap:wrap;gap:6px">
+        <div class="stitle" id="r-dept">Function — results</div>
+        <div style="font-size:13px;color:#6b7280" id="r-person"></div>
+      </div>
+      <div class="result-summary-block" id="r-summary"></div>
+      <div id="r-cards"></div>
+      <div id="r-extra"></div>
+      <!-- Share panel -->
+      <div id="share-panel" style="display:none;margin-top:1.25rem;padding:1.1rem 1.25rem;background:#f9fafb;border-radius:12px;border:1px solid #e5e7eb">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:.5rem">📋 Your results summary</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:.65rem">Copy this and paste it into an email to your AI transformation lead.</div>
+        <textarea id="summary-text" rows="12" readonly style="font-size:12px;font-family:monospace;background:white;color:#374151;border:1px solid #e5e7eb;border-radius:8px;padding:10px;width:100%;resize:none;line-height:1.6"></textarea>
+        <div style="display:flex;gap:8px;margin-top:.65rem;flex-wrap:wrap">
+          <button onclick="copySummary()" id="copy-btn" style="font-size:13px;padding:8px 16px">📋 Copy to clipboard</button>
+          <button onclick="emailSummary()" style="font-size:13px;padding:8px 16px">✉️ Open in email</button>
+          <button onclick="window.print()" style="font-size:13px;padding:8px 16px">🖨️ Print / save PDF</button>
+        </div>
+      </div>
+
+      <div class="nav" style="margin-top:1.25rem">
+        <button onclick="go(5)">← Edit answers</button>
+        <button class="btn-primary" onclick="toggleShare()">Share my results →</button>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="sec" id="s-err">
+      <div class="err" id="err-msg">Something went wrong. Please check your API key and try again.</div>
+      <div class="nav"><button onclick="go(5)">← Back</button><button class="btn-primary" onclick="analyse()">Retry →</button></div>
+    </div>
+
+  </div><!-- /card -->
+
+  <div style="text-align:center;font-size:12px;color:#9ca3af;margin-top:1.5rem;line-height:1.6">
+    Your answers are processed by the Gemini API and are not stored by this tool.<br>
+    AI Transformation Initiative
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script>
+const R={},C={},AI=new Set();
+
+// ✏️  PASTE YOUR GOOGLE GEMINI API KEY HERE
+// Get a free key in 30 seconds at: https://aistudio.google.com/app/apikey
+const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY_HERE';
+
+function getKey(){ return GEMINI_API_KEY; }
+
+function radio(k,el,v){el.closest('.rstack').querySelectorAll('.ri').forEach(r=>r.classList.remove('on'));el.classList.add('on');R[k]=v;}
+function chk(k,el,v){
+  if(!C[k])C[k]=new Set();
+  const max=k==='b1'?5:99;
+  if(el.classList.contains('on')){el.classList.remove('on');C[k].delete(v);}
+  else{if(C[k].size>=max)return;el.classList.add('on');C[k].add(v);}
+}
+function aiToggle(k,el){if(el.classList.contains('on')){el.classList.remove('on');AI.delete(k);}else{el.classList.add('on');AI.add(k);}}
+
+const steps=[null,'s1','s2','s3','s4','s5'];
+function go(n){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  const id=steps[n]||'s-loading';
+  document.getElementById(id).classList.add('on');
+  const pct=Math.round((n/5)*100);
+  document.getElementById('prog').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=n+' of 5';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function tv(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+const aiLabels={ai1:'AI writing & content generation',ai2:'RAG (AI knowledge search)',ai3:'AI data analysis & insights',ai4:'AI agents — autonomous task completion',ai5:'AI-powered workflow automation',ai6:'AI assistants & chatbots',ai7:'Computer vision & document AI'};
+
+function gatherData(){
+  return{
+    dept:tv('a1'),person:tv('a2'),size:R.a3||'',
+    activities:C.b1?[...C.b1].join(', '):'',activitiesExample:tv('b1e'),
+    repetition:R.b2||'',repetitionExample:tv('b2e'),
+    dataEntry:R.b3||'',dataEntryExample:tv('b3e'),
+    frustrations:tv('c1'),bottlenecks:tv('c2'),eliminate:tv('c3'),timeWasted:R.c4||'',
+    tools:tv('d1'),documents:tv('d2'),findInfo:R.d3||'',
+    automation:R.d4||'',automationDetail:tv('d4e'),
+    aiAreas:[...AI].map(k=>aiLabels[k]).join(', '),
+    aiUseCase:tv('e1'),outcomes:C.e2?[...C.e2].join(', '):'',
+    readiness:R.e3||'',concerns:tv('e4')
+  };
+}
+
+const loadMsgs=['Claude is reading your answers...','Identifying specific use cases...','Matching AI capabilities to your workflows...','Scoring each opportunity...','Almost done...'];
+let mi=0,mt;
+function cycleMsgs(){document.getElementById('loading-msg').textContent=loadMsgs[mi%loadMsgs.length];mi++;mt=setTimeout(cycleMsgs,2400);}
+
+async function analyse(){
+  const d=gatherData();
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s-loading').classList.add('on');
+  document.getElementById('prog').style.width='95%';
+  document.getElementById('prog-label').textContent='Analysing...';
+  mi=0;cycleMsgs();
+
+  const prompt=`You are an AI transformation consultant. A manager has completed an AI Opportunity Audit questionnaire. Analyse their answers and return ONLY a raw JSON object — no markdown, no backticks, no preamble.
+
+ANSWERS:
+Department: ${d.dept||'Not specified'}
+Respondent: ${d.person||'Not specified'}
+Team size: ${d.size||'Not specified'}
+Top activities: ${d.activities||'Not specified'}
+Activity example: ${d.activitiesExample||'Not provided'}
+Repetition level: ${d.repetition||'Not specified'}
+Repetition example: ${d.repetitionExample||'Not provided'}
+Data re-entry frequency: ${d.dataEntry||'Not specified'}
+Data re-entry example: ${d.dataEntryExample||'Not provided'}
+Frustrating tasks: ${d.frustrations||'Not specified'}
+Bottlenecks: ${d.bottlenecks||'Not specified'}
+Would eliminate: ${d.eliminate||'Not specified'}
+Hours lost/week: ${d.timeWasted||'Not specified'}
+Tools used: ${d.tools||'Not specified'}
+Documents created: ${d.documents||'Not specified'}
+Finding info: ${d.findInfo||'Not specified'}
+Automation maturity: ${d.automation||'Not specified'}
+Automation detail: ${d.automationDetail||'Not provided'}
+AI areas selected: ${d.aiAreas||'None'}
+AI use case ideas: ${d.aiUseCase||'Not provided'}
+Desired outcomes: ${d.outcomes||'Not specified'}
+Team readiness: ${d.readiness||'Not specified'}
+Concerns: ${d.concerns||'None stated'}
+
+Return exactly this JSON:
+{"overallScore":<1-10>,"scoreBand":<"High Priority"|"Strong Opportunity"|"Moderate Opportunity"|"Early Stage">,"summary":<2-3 sentences referencing their specific examples>,"opportunities":[{"title":<max 8 words, reference their actual workflow>,"aiType":<e.g. RAG|AI Agent|Workflow Automation|Writing AI|Document AI|Chatbot|Data Analysis>,"priority":<"high"|"medium"|"low">,"score":<1-10>,"description":<2 sentences — what AI does in their context and measurable impact, using their own examples>,"effort":<"Quick win — weeks"|"Medium-term — 1-3 months"|"Strategic — 3-6 months">,"outcomeTag":<single most relevant outcome>}],"readinessNote":<1 sentence on adoption readiness>,"recommendedFirstStep":<1 specific actionable sentence naming the tool or workflow>}
+
+3–5 opportunities ordered by score descending. Every opportunity must feel tailored to this person's specific examples — no generic suggestions.`;
+
+  // Detect local file — Gemini API blocks requests from file:// due to CORS
+  if(window.location.protocol==='file:'){
+    clearTimeout(mt);
+    document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+    document.getElementById('err-msg').innerHTML=`
+      <strong>Almost there!</strong> This tool needs to be hosted online to work — it can't run directly from a local file due to browser security restrictions.<br><br>
+      <strong>Fix:</strong> Upload this file to GitHub Pages (free) and open it via that URL instead.<br>
+      See the setup instructions in your email for how to do this in 2 minutes.`;
+    document.getElementById('s-err').classList.add('on');
+    return;
+  }
+
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${getKey()}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        contents:[{parts:[{text:prompt}]}],
+        generationConfig:{temperature:0.4,maxOutputTokens:1400,responseMimeType:'application/json'}
+      })
+    });
+    clearTimeout(mt);
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||'API error '+res.status);}
+    const data=await res.json();
+    const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    const j=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    renderResults(j,d);
+  }catch(e){
+    clearTimeout(mt);
+    document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+    document.getElementById('err-msg').textContent='Error: '+e.message;
+    document.getElementById('s-err').classList.add('on');
+  }
+}
+
+let lastResult=null, lastData=null;
+
+function renderResults(j,d){
+  lastResult=j; lastData=d;
+  document.getElementById('r-dept').textContent=(d.dept||'Your function')+' — AI opportunity analysis';
+  document.getElementById('r-person').textContent=d.person?'Completed by '+d.person:'';
+
+  const bandColour={'High Priority':'#534AB7','Strong Opportunity':'#3C3489','Moderate Opportunity':'#BA7517','Early Stage':'#1D9E75'};
+  const bc=bandColour[j.scoreBand]||'#534AB7';
+
+  document.getElementById('r-summary').innerHTML=
+    `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <span style="font-size:28px;font-weight:700;color:${bc}">${j.overallScore}<span style="font-size:16px;font-weight:400;color:#9ca3af">/10</span></span>
+      <span style="font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;background:${bc}18;color:${bc};border:1px solid ${bc}44">${j.scoreBand}</span>
+    </div>
+    <p style="font-size:14px;color:#374151;line-height:1.7">${j.summary}</p>`;
+
+  const cards=document.getElementById('r-cards');
+  cards.innerHTML='<div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;margin-bottom:.65rem">Identified opportunities</div>';
+
+  const typeBgs={'high':['#EEEDFE','#3C3489'],'medium':['#FAEEDA','#633806'],'low':['#E1F5EE','#085041']};
+  (j.opportunities||[]).forEach(o=>{
+    const cls=o.priority;
+    const [tbg,tcol]=typeBgs[cls]||typeBgs.low;
+    const pill=cls==='high'?'pill-high':cls==='medium'?'pill-med':'pill-low';
+    cards.innerHTML+=`<div class="opp-card ${cls}">
+      <div class="opp-head">
+        <div>
+          <div class="opp-title">${o.title}</div>
+          <span class="ai-type-badge" style="background:${tbg};color:${tcol}">${o.aiType}</span>
+        </div>
+        <span class="score-pill ${pill}">${o.score}/10 · ${o.effort}</span>
+      </div>
+      <div class="opp-desc">${o.description} <span style="color:#9ca3af;font-size:12px">— ${o.outcomeTag}</span></div>
+    </div>`;
+  });
+
+  let extra='';
+  if(j.readinessNote)extra+=`<div style="margin-bottom:.85rem"><div class="extra-label">Readiness note</div><div class="extra-text">${j.readinessNote}</div></div>`;
+  if(j.recommendedFirstStep)extra+=`<div><div class="extra-label">Recommended first step</div><div class="extra-text">${j.recommendedFirstStep}</div></div>`;
+  const eb=document.getElementById('r-extra');
+  eb.className='extra-block';
+  eb.innerHTML=extra;
+
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s-results').classList.add('on');
+  document.getElementById('prog').style.width='100%';
+  document.getElementById('prog-label').textContent='Complete';
+
+function toggleShare(){
+  const panel=document.getElementById('share-panel');
+  const isOpen=panel.style.display!=='none';
+  if(!isOpen){
+    panel.style.display='block';
+    document.getElementById('summary-text').value=generateSummaryText();
+    panel.scrollIntoView({behavior:'smooth',block:'start'});
+  } else {
+    panel.style.display='none';
+  }
+}
+
+function generateSummaryText(){
+  const j=lastResult, d=lastData;
+  if(!j||!d) return '';
+  const line='─'.repeat(52);
+  let txt=`AI OPPORTUNITY AUDIT — RESULTS SUMMARY\n${line}\n`;
+  txt+=`Department:   ${d.dept||'—'}\n`;
+  txt+=`Completed by: ${d.person||'—'}\n`;
+  txt+=`Team size:    ${d.size||'—'}\n`;
+  txt+=`Date:         ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}\n`;
+  txt+=`\nOVERALL SCORE: ${j.overallScore}/10 — ${j.scoreBand}\n`;
+  txt+=`${line}\n${j.summary}\n\n`;
+  txt+=`IDENTIFIED OPPORTUNITIES\n${line}\n`;
+  (j.opportunities||[]).forEach((o,i)=>{
+    txt+=`${i+1}. ${o.title}\n`;
+    txt+=`   Type: ${o.aiType}  |  Score: ${o.score}/10  |  ${o.effort}\n`;
+    txt+=`   ${o.description}\n`;
+    txt+=`   Outcome: ${o.outcomeTag}\n\n`;
+  });
+  if(j.readinessNote){txt+=`READINESS NOTE\n${line}\n${j.readinessNote}\n\n`;}
+  if(j.recommendedFirstStep){txt+=`RECOMMENDED FIRST STEP\n${line}\n${j.recommendedFirstStep}\n`;}
+  txt+=`\n${line}\nGenerated by AI Opportunity Audit Tool`;
+  return txt;
+}
+
+function copySummary(){
+  const ta=document.getElementById('summary-text');
+  ta.select();
+  try{
+    navigator.clipboard.writeText(ta.value).then(()=>{
+      const btn=document.getElementById('copy-btn');
+      btn.textContent='✅ Copied!';
+      setTimeout(()=>btn.textContent='📋 Copy to clipboard',2000);
+    });
+  } catch(e){
+    document.execCommand('copy');
+    const btn=document.getElementById('copy-btn');
+    btn.textContent='✅ Copied!';
+    setTimeout(()=>btn.textContent='📋 Copy to clipboard',2000);
+  }
+}
+
+function emailSummary(){
+  const j=lastResult, d=lastData;
+  if(!j||!d) return;
+  const subject=encodeURIComponent(`AI Opportunity Audit — ${d.dept||'Results'} (${j.overallScore}/10)`);
+  const body=encodeURIComponent(generateSummaryText());
+  window.location.href=`mailto:?subject=${subject}&body=${body}`;
+}
+</script>
+</body>
+</html>
